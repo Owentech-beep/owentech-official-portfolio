@@ -3,8 +3,8 @@ import type { Logo } from '@/components/ui/logo-marquee'
 import heroImage from '@/assets/hero.webp'
 
 /**
- * Everything on the site comes from this file. Lines marked TODO are placeholders: replace them with your real
- * details (education, projects, links) and the page updates itself.
+ * Everything on the site comes from this file: edit the details here (education, projects, links) and the pages
+ * update themselves.
  */
 
 export const PROFILE = {
@@ -30,11 +30,12 @@ export const CV = {
 }
 
 /**
- * The contact form posts JSON ({ name, email, message }) to this endpoint. On Vercel it will be a serverless
- * function at api/contact.ts; until that exists, the form shows an error with a link to email instead.
+ * The contact form posts to FormSubmit (formsubmit.co), which emails each message to PROFILE.email. The very first
+ * message triggers an activation email from FormSubmit: click its link once and every message after that arrives.
  */
 export const CONTACT = {
-  endpoint: '/api/contact'
+  endpoint: `https://formsubmit.co/ajax/${PROFILE.email}`,
+  subject: 'New message from your portfolio'
 }
 
 /**
@@ -70,7 +71,7 @@ export type Education = {
   description: string
 }
 
-// Most recent first. TODO: add the years for the completed qualifications
+// Most recent first
 export const EDUCATION: Education[] = [
   {
     period: 'In progress',
@@ -79,16 +80,48 @@ export const EDUCATION: Education[] = [
     description: 'Programming, software development, databases and networks.'
   },
   {
-    period: 'Completed',
+    period: '2025',
     qualification: 'Millwright',
     institution: 'Mechatronics Development Academy',
     description: 'Installing, maintaining and repairing mechanical and electrical machinery.'
   },
   {
-    period: 'Completed',
+    period: '2023',
     qualification: 'N6 Diploma in Chemical Engineering',
     institution: 'Flavius Mareka TVET College',
     description: 'Chemical plant operations, process control, chemistry and engineering mathematics.'
+  }
+]
+
+export type Course = {
+  title: string
+  instructor: string
+  platform: string
+  description: string
+}
+
+// Online courses and bootcamps, most recent first
+export const COURSES: Course[] = [
+  {
+    title: 'Master Agentic Engineering: Build AI Agents',
+    instructor: 'Arnold Oberleiter',
+    platform: 'Udemy',
+    description:
+      'Building AI agents with Claude Code, OpenClaw, Codex, Cursor, Antigravity, Python, React and MCP.'
+  },
+  {
+    title: 'The Complete Full-Stack Web Development Bootcamp',
+    instructor: 'Dr. Angela Yu',
+    platform: 'Udemy',
+    description:
+      'Front-end and back-end web development: HTML, CSS, JavaScript, React, Node.js, Express, databases and APIs.'
+  },
+  {
+    title: 'Java Programming Masterclass',
+    instructor: 'Tim Buchalka',
+    platform: 'Udemy',
+    description:
+      'Real-world experience with object-oriented programming, coding exercises and problem-solving for job-ready Java development skills.'
   }
 ]
 
@@ -135,21 +168,17 @@ export type Project = {
   colors: EliasBook['colors']
 }
 
-// TODO: add the live link for My FitLife Blog and its own GitHub repo
 export const PERSONAL_PROJECTS: Project[] = [
   {
     slug: 'fitlife-blog',
     title: 'My FitLife Blog',
     image: '/projects/fitlife-blog.webp',
     coverLines: ['FitLife', 'blog'],
-    year: '2025',
+    year: '2026',
     summary:
       'A fitness and healthy-living platform exploring training, nutrition and wellbeing through informative articles and an accessible user experience.',
     stack: ['React', 'JavaScript', 'Tailwind CSS'],
-    links: [
-      { label: 'Code', href: 'https://fitlife-blog.onrender.com' },
-      { label: 'Live', href: '#' }
-    ],
+    links: [{ label: 'Live', href: 'https://fitlife-blog.onrender.com' }],
     art: 'days',
     colors: { cover: '#d3e6f1', type: '#171412', spine: '#a3c8de' }
   },
@@ -168,7 +197,6 @@ export const PERSONAL_PROJECTS: Project[] = [
   }
 ]
 
-// TODO: add the live site links
 export const CLIENT_PROJECTS: Project[] = [
   {
     slug: 'team-savage',
@@ -177,7 +205,7 @@ export const CLIENT_PROJECTS: Project[] = [
     coverLines: ['Team', 'Savage'],
     client: 'TEAM SAVAGE',
     role: 'Full-Stack Developer',
-    year: '2025',
+    year: '2026',
     summary:
       'A full-stack e-commerce platform for a fitness apparel brand, featuring product catalogues, shopping cart functionality, order management, administrative tools and payment integration.',
     stack: ['Node.js', 'Express.js', 'EJS', 'JavaScript', 'Bootstrap 5', 'CSS'],
@@ -192,7 +220,7 @@ export const CLIENT_PROJECTS: Project[] = [
     coverLines: ['Iron', 'Culture'],
     client: 'IRON CULTURE',
     role: 'Full-Stack Developer',
-    year: '2025',
+    year: '2026',
     summary:
       'An e-commerce platform developed for a sports nutrition and supplement retailer, featuring product management, customer ordering, authentication, order processing and payment integration.',
     stack: ['Node.js', 'Express.js', 'EJS', 'JavaScript', 'PostgreSQL', 'CSS'],
@@ -207,7 +235,7 @@ export const CLIENT_PROJECTS: Project[] = [
     coverLines: ['Mak', 'Solutions'],
     client: 'MAK SOLUTIONS',
     role: 'Frontend Developer',
-    year: '2025',
+    year: '2026',
     summary:
       'A responsive business website developed for a short-term financial services provider, focusing on service presentation, customer enquiries and a professional digital presence.',
     stack: ['HTML5', 'CSS3', 'JavaScript', 'Bootstrap 5', 'AOS'],

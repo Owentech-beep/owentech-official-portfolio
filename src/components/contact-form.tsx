@@ -4,9 +4,9 @@ import { InkButton } from '@/components/ui/elias-author-hero'
 import { CONTACT, PROFILE } from '@/data/portfolio'
 
 /**
- * The contact form in the dark Contact section. It posts { name, email, message } as JSON to CONTACT.endpoint
- * (a Vercel serverless function once deployed). "company" is a hidden honeypot: people never fill it, bots do,
- * so the server should drop any message that has it.
+ * The contact form in the dark Contact section. It posts { name, email, message } as JSON to FormSubmit
+ * (CONTACT.endpoint), which emails it on. "_honey" is FormSubmit's hidden honeypot: people never fill it, bots do,
+ * and FormSubmit drops any message that has it.
  */
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
@@ -17,16 +17,22 @@ export function ContactForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const data = Object.fromEntries(new FormData(form))
+    const data = {
+      ...Object.fromEntries(new FormData(form)),
+      _subject: CONTACT.subject,
+      _template: 'table',
+      _captcha: 'false'
+    }
 
     setStatus('sending')
     try {
       const response = await fetch(CONTACT.endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(data)
       })
-      if (!response.ok) throw new Error(`Request failed with ${response.status}`)
+      const result: { success?: string | boolean } = await response.json()
+      if (!response.ok || String(result.success) !== 'true') throw new Error('FormSubmit did not accept the message')
       form.reset()
       setStatus('sent')
     } catch {
@@ -59,7 +65,7 @@ export function ContactForm() {
       {/* Honeypot: hidden from people and screen readers */}
       <label aria-hidden className='cf-trap'>
         Company
-        <input name='company' type='text' tabIndex={-1} autoComplete='off' />
+        <input name='_honey' type='text' tabIndex={-1} autoComplete='off' />
       </label>
 
       <div className='cf-actions'>

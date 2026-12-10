@@ -7,11 +7,11 @@ import { LogoMarquee } from '@/components/ui/logo-marquee'
 import { ContactForm } from '@/components/contact-form'
 import { PROJECT_CARD_CSS, ProjectCard } from '@/components/project-card'
 import HalftoneWordmarkFooter from '@/components/ui/halftone-wordmark-footer'
-import { ABOUT, CLIENT_PROJECTS, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
+import { ABOUT, CLIENT_PROJECTS, COURSES, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
 import type { Project } from '@/data/portfolio'
 
 /**
- * The portfolio's sections: about, education, tech stack, projects, contact and the footer. Pages (src/pages)
+ * The portfolio's sections: about, education, courses, tech stack, projects, contact and the footer. Pages (src/pages)
  * pick the ones they need and number them with `index`. They render inside <Elias> so they share its tokens
  * (colours, fonts) and its ink button; wrap them in <SectionsRoot>, which injects their styles (prefixed ps-).
  */
@@ -124,25 +124,58 @@ export const About = ({ index, preview = false, first = false }: IndexProps & { 
 
 /* ---------------------------- Education ---------------------------- */
 
+type Credential = { key: string; period: string; title: string; source: string; description: string }
+
+// The numbered rows shared by Education and Courses: period, title, then where it came from and a line about it
+const CredentialRows = ({ items }: { items: Credential[] }) => (
+  <ol className='ps-rows'>
+    {items.map((item, position) => (
+      <li key={item.key}>
+        <Reveal delay={position * 0.06} className='ps-edu'>
+          <span className='ps-edu-period font-ea-mono'>{item.period}</span>
+          <h3 className='ps-edu-title font-ea-display'>{item.title}</h3>
+          <div className='ps-edu-body'>
+            <p className='ps-edu-school'>{item.source}</p>
+            <p className='ps-muted'>{item.description}</p>
+          </div>
+        </Reveal>
+      </li>
+    ))}
+  </ol>
+)
+
 export const EducationSection = ({ index, first = false }: IndexProps & { first?: boolean }) => (
   <section id='education' className='ps-section'>
     <div className='ps-wrap'>
       <SectionHead index={index} eyebrow='Education' title='Where I learned' as={first ? 'h1' : 'h2'} />
+      <CredentialRows
+        items={EDUCATION.map(item => ({
+          key: `${item.qualification}-${item.period}`,
+          period: item.period,
+          title: item.qualification,
+          source: item.institution,
+          description: item.description
+        }))}
+      />
+    </div>
+  </section>
+)
 
-      <ol className='ps-rows'>
-        {EDUCATION.map((item, position) => (
-          <li key={`${item.qualification}-${item.period}`}>
-            <Reveal delay={position * 0.06} className='ps-edu'>
-              <span className='ps-edu-period font-ea-mono'>{item.period}</span>
-              <h3 className='ps-edu-title font-ea-display'>{item.qualification}</h3>
-              <div className='ps-edu-body'>
-                <p className='ps-edu-school'>{item.institution}</p>
-                <p className='ps-muted'>{item.description}</p>
-              </div>
-            </Reveal>
-          </li>
-        ))}
-      </ol>
+/* ----------------------------- Courses ----------------------------- */
+
+export const CoursesSection = ({ index }: IndexProps) => (
+  <section id='courses' className='ps-section'>
+    <div className='ps-wrap'>
+      <SectionHead index={index} eyebrow='Courses & bootcamps' title='Always learning' />
+      <CredentialRows
+        items={COURSES.map(course => ({
+          key: course.title,
+          period: course.platform,
+          title: course.title,
+          source: course.instructor,
+          description: course.description
+        }))}
+      />
     </div>
   </section>
 )

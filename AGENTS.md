@@ -15,7 +15,7 @@ No test script/test runner is configured in `package.json`.
 - `SiteLayout` renders `<Elias>` with `variant='full'` (whole hero) on `/` and `variant='bar'` (navbar only) elsewhere; the ink splash plays only on a first visit landing on `/`. It also turns same-site plain `<a href="/...">` clicks (hero nav, footer, `InkButton`) into client-side navigation; in our own components use `Link` from `react-router`.
 - Sections live in `src/components/portfolio-sections.tsx` as exported components taking an `index` (the "01 /" label) and `first` (renders the page's `h1`); pages compose them inside `SectionsRoot`. Project cards: `src/components/project-card.tsx`. Content: `src/data/portfolio.ts` (each project has a unique `slug`).
 - Shared helpers: `src/lib/utils.ts` (`cn`), `src/lib/use-page-title.ts` (tab title per page).
-- Deploy target is Vercel: `vercel.json` rewrites every non-`/api/` path to `index.html` so deep links work; the contact form posts to `/api/contact` (serverless function, not written yet).
+- Deploy target is Vercel: `vercel.json` rewrites every non-`/api/` path to `index.html` so deep links work; the contact form posts to FormSubmit (`CONTACT.endpoint` in `src/data/portfolio.ts`, `formsubmit.co/ajax/<email>`), so there is no backend.
 - Static assets live in `src/assets/` and `public/` (favicon/icons served from `public/`).
 
 ## Tooling / conventions that matter
