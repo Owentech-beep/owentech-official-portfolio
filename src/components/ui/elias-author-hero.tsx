@@ -19,7 +19,7 @@
  */
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, SVGProps } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, SVGProps, TouchEvent as ReactTouchEvent } from 'react'
 import { animate, AnimatePresence, domAnimation, LazyMotion, m, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import type { MotionStyle, Transition } from 'motion/react'
 import { ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react'
@@ -199,7 +199,7 @@ const DEFAULT_SPLASH: EliasSplash = {
   fontTimeout: 1.2
 }
 
-// When the cursor effects run: a mouse or trackpad, and the wide composition where the layers line up exactly
+// The custom cursor needs a mouse or trackpad; the spotlight needs the wide composition, where the layers line up exactly
 const MEDIA = {
   finePointer: '(hover: hover) and (pointer: fine)',
   composition: '(min-width: 1024px) and (min-aspect-ratio: 5/4)',
@@ -1336,7 +1336,6 @@ const FeaturedBook = () => {
   const reduceMotion = useReduce()
   const started = useIntroStarted()
   const onScreen = useHeroOnScreen()
-  const finePointer = useMediaQuery(MEDIA.finePointer)
   const pointerX = useMotionValue(0)
   const pointerY = useMotionValue(0)
   const peek = useMotionValue(0)
@@ -1368,7 +1367,7 @@ const FeaturedBook = () => {
   )
 
   // Vars
-  const turnActive = finePointer && !reduceMotion
+  const turnActive = !reduceMotion
   const { delays } = MOTION
   const book = BOOKS[index]
   const CoverArt = COVER_ART[book.art as keyof typeof COVER_ART]
@@ -1464,26 +1463,53 @@ const FeaturedBook = () => {
     shownRef.current = null
   }, [hovered, open])
 
-  const handlePointerEnter = () => {
+  const turnToward = (element: HTMLElement, clientX: number, clientY: number) => {
+    if (!turnActive) return
+
+    const rect = element.getBoundingClientRect()
+    const clamp = (value: number) => Math.min(Math.max(value, -1), 1)
+
+    pointerX.set(clamp(((clientX - rect.left) / rect.width) * 2 - 1))
+    pointerY.set(clamp(((clientY - rect.top) / rect.height) * 2 - 1))
+  }
+
+  const settle = () => {
+    setHovered(false)
+    pointerX.set(0)
+    pointerY.set(0)
+    peek.set(0)
+  }
+
+  // A mouse turns the book with pointer events; a finger with touch events, which keep arriving while the page scrolls
+  const handlePointerEnter = (event: ReactPointerEvent< HTMLButtonElement >) => {
+    if (event.pointerType !== 'mouse') return
+
     setHovered(true)
 
     if (turnActive && !open) peek.set(1)
   }
 
   const handlePointerMove = (event: ReactPointerEvent< HTMLButtonElement >) => {
-    if (!turnActive) return
-
-    const rect = event.currentTarget.getBoundingClientRect()
-
-    pointerX.set(((event.clientX - rect.left) / rect.width) * 2 - 1)
-    pointerY.set(((event.clientY - rect.top) / rect.height) * 2 - 1)
+    if (event.pointerType === 'mouse') turnToward(event.currentTarget, event.clientX, event.clientY)
   }
 
-  const handlePointerLeave = () => {
-    setHovered(false)
-    pointerX.set(0)
-    pointerY.set(0)
-    peek.set(0)
+  const handlePointerLeave = (event: ReactPointerEvent< HTMLButtonElement >) => {
+    if (event.pointerType === 'mouse') settle()
+  }
+
+  const handleTouchStart = (event: ReactTouchEvent< HTMLButtonElement >) => {
+    const touch = event.touches[0]
+
+    setHovered(true)
+
+    if (turnActive && !open) peek.set(1)
+    if (touch) turnToward(event.currentTarget, touch.clientX, touch.clientY)
+  }
+
+  const handleTouchMove = (event: ReactTouchEvent< HTMLButtonElement >) => {
+    const touch = event.touches[0]
+
+    if (touch) turnToward(event.currentTarget, touch.clientX, touch.clientY)
   }
 
   return (
@@ -1499,6 +1525,10 @@ const FeaturedBook = () => {
         onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={settle}
+        onTouchCancel={settle}
         onClick={handleClick}
       >
         <span aria-hidden className='ea-book-stage'>
@@ -1684,7 +1714,7 @@ const HeroSection = () => {
 
   // Vars
   const { delays, spotlight } = MOTION
-  const depthActive = finePointer && !reduceMotion
+  const depthActive = !reduceMotion
   const spotActive = depthActive && composition && spotReady
 
   // The entrance waits for the splash to open, or plays at once when the visitor asks for reduced motion
@@ -1730,17 +1760,18 @@ const HeroSection = () => {
 
   const handleSplashOpen = useCallback(() => setOpened(true), [])
 
-  const handlePointerMove = (event: ReactPointerEvent< HTMLElement >) => {
+  // Follows a mouse, or a finger on a touch screen, across the hero
+  const follow = (clientX: number, clientY: number) => {
     if (!depthActive) return
 
-    pointerX.set((event.clientX / window.innerWidth) * 2 - 1)
-    pointerY.set((event.clientY / window.innerHeight) * 2 - 1)
+    pointerX.set((clientX / window.innerWidth) * 2 - 1)
+    pointerY.set((clientY / window.innerHeight) * 2 - 1)
 
     if (!spotActive || !canvasRef.current) return
 
     const rect = canvasRef.current.getBoundingClientRect()
-    const x = event.clientX - rect.left
-    const y = event.clientY - rect.top
+    const x = clientX - rect.left
+    const y = clientY - rect.top
 
     if (!spotOpenRef.current) {
       spotOpenRef.current = true
@@ -1758,11 +1789,26 @@ const HeroSection = () => {
     spotY.set(y)
   }
 
-  const handlePointerLeave = () => {
+  const release = () => {
     pointerX.set(0)
     pointerY.set(0)
     spotOpenRef.current = false
     animate(spotRadius, 0, { duration: 0.45, ease: EASE })
+  }
+
+  // A finger is followed with touch events, which keep arriving while the page scrolls under it
+  const handlePointerMove = (event: ReactPointerEvent< HTMLElement >) => {
+    if (event.pointerType === 'mouse') follow(event.clientX, event.clientY)
+  }
+
+  const handlePointerLeave = (event: ReactPointerEvent< HTMLElement >) => {
+    if (event.pointerType === 'mouse') release()
+  }
+
+  const handleTouch = (event: ReactTouchEvent< HTMLElement >) => {
+    const touch = event.touches[0]
+
+    if (touch) follow(touch.clientX, touch.clientY)
   }
 
   return (
@@ -1773,6 +1819,10 @@ const HeroSection = () => {
       className={cn('ea-hero bg-ea-page text-ea-ink font-ea-sans relative', cursorActive && 'ea-has-cursor')}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      onTouchStart={handleTouch}
+      onTouchMove={handleTouch}
+      onTouchEnd={release}
+      onTouchCancel={release}
     >
       <AuthorInkFilters />
       {cursorActive && <InkCursor />}
@@ -2061,6 +2111,17 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   }
 }
 
+/* Touch screens cannot hover, so a tap plays the same feedback while the finger is down */
+@media (hover: none) {
+  .ea-nav-link:active .ea-roll > span:first-child {
+    transform: translateY(-100%);
+  }
+
+  .ea-nav-link:active .ea-roll > span + span {
+    transform: translateY(0);
+  }
+}
+
 /* Menu type: medium capitals with open tracking; the current page is marked with a small orange dot */
 .ea-nav-link {
   font-size: clamp(12px, 3.4vw, 13px);
@@ -2272,6 +2333,29 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   }
 
   .ea-cta:not(:disabled):hover .ea-cta-arrow-in {
+    transform: translate(0, 0);
+  }
+}
+
+@media (hover: none) {
+  .ea-cta:not(:disabled):active {
+    border-color: var(--color-ea-ink);
+    color: var(--color-ea-page);
+  }
+
+  .ea-cta:not(:disabled):active::before {
+    transform: scale(14);
+  }
+
+  .ea-cta:not(:disabled):active .ea-cta-arrow-out {
+    transform: translateX(160%);
+  }
+
+  .ea-cta-diagonal:not(:disabled):active .ea-cta-arrow-out {
+    transform: translate(160%, -160%);
+  }
+
+  .ea-cta:not(:disabled):active .ea-cta-arrow-in {
     transform: translate(0, 0);
   }
 }
@@ -3052,19 +3136,35 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   --ea-cta-mark: clamp(22px, 28 * var(--ea-u, 1px), 28px);
 }
 
-@media (hover: hover) {
-  .ea-link::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    bottom: calc(50% - 0.95em);
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+.ea-link::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(50% - 0.95em);
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On a touch screen the hairline draws in while the finger is down, and the book's arrow swaps on a tap */
+@media (hover: none) {
+  .ea-link:active::after {
+    transform: scaleX(1);
+    transform-origin: left;
   }
 
+  .ea-book:active .ea-book-arrow .ea-cta-arrow-out {
+    transform: translate(160%, -160%);
+  }
+
+  .ea-book:active .ea-book-arrow .ea-cta-arrow-in {
+    transform: translate(0, 0);
+  }
+}
+
+@media (hover: hover) {
   .ea-link:hover::after {
     transform: scaleX(1);
     transform-origin: left;

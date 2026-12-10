@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { m, useReducedMotion } from 'motion/react'
@@ -9,6 +10,7 @@ import { PROJECT_CARD_CSS, ProjectCard } from '@/components/project-card'
 import HalftoneWordmarkFooter from '@/components/ui/halftone-wordmark-footer'
 import { ABOUT, CLIENT_PROJECTS, COURSES, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
 import type { Project } from '@/data/portfolio'
+import { useCentreFocus } from '@/lib/use-centre-focus'
 import { cn } from '@/lib/utils'
 
 /**
@@ -141,19 +143,29 @@ type Credential = { key: string; period: string; title: string; source: string; 
 const CredentialRows = ({ items }: { items: Credential[] }) => (
   <ol className='ps-rows'>
     {items.map((item, position) => (
-      <li key={item.key}>
-        <Reveal delay={position * 0.06} className='ps-edu'>
-          <span className='ps-edu-period font-ea-mono'>{item.period}</span>
-          <h3 className='ps-edu-title font-ea-display'>{item.title}</h3>
-          <div className='ps-edu-body'>
-            <p className='ps-edu-school'>{item.source}</p>
-            <p className='ps-muted'>{item.description}</p>
-          </div>
-        </Reveal>
-      </li>
+      <CredentialRow key={item.key} item={item} delay={position * 0.06} />
     ))}
   </ol>
 )
+
+// On a touch screen the row takes its hover look while it crosses the middle of the screen
+const CredentialRow = ({ item, delay }: { item: Credential; delay: number }) => {
+  const ref = useRef<HTMLLIElement>(null)
+  const focused = useCentreFocus(ref)
+
+  return (
+    <li ref={ref} className={cn(focused && 'is-focused')}>
+      <Reveal delay={delay} className='ps-edu'>
+        <span className='ps-edu-period font-ea-mono'>{item.period}</span>
+        <h3 className='ps-edu-title font-ea-display'>{item.title}</h3>
+        <div className='ps-edu-body'>
+          <p className='ps-edu-school'>{item.source}</p>
+          <p className='ps-muted'>{item.description}</p>
+        </div>
+      </Reveal>
+    </li>
+  )
+}
 
 export const EducationSection = ({ index, first = false }: IndexProps & { first?: boolean }) => (
   <section id='education' className='ps-section'>
@@ -595,6 +607,18 @@ const SECTIONS_CSS = `
   }
 }
 
+.is-focused > .ps-edu {
+  padding-left: 28px;
+}
+
+.is-focused > .ps-edu::before {
+  transform: scaleX(1);
+}
+
+.is-focused > .ps-edu .ps-edu-title {
+  color: var(--color-ea-accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ps-edu,
   .ps-edu::before,
@@ -699,6 +723,10 @@ const SECTIONS_CSS = `
   .ps-more:hover svg { transform: translateX(4px); }
 }
 
+@media (hover: none) {
+  .ps-more:active svg { transform: translateX(4px); }
+}
+
 .ps-more-row {
   display: flex;
   justify-content: flex-end;
@@ -738,6 +766,17 @@ const SECTIONS_CSS = `
   }
 
   .ps-contact .ea-cta:hover::before {
+    transform: scale(16);
+  }
+}
+
+@media (hover: none) {
+  .ps-contact .ea-cta:active {
+    border-color: var(--color-ea-page);
+    color: var(--color-ea-ink);
+  }
+
+  .ps-contact .ea-cta:active::before {
     transform: scale(16);
   }
 }
@@ -855,6 +894,10 @@ const SECTIONS_CSS = `
 
 @media (hover: hover) {
   .pp-next-title:hover { color: var(--color-ea-accent); }
+}
+
+@media (hover: none) {
+  .pp-next-title:active { color: var(--color-ea-accent); }
 }
 
 /* The 404 page */

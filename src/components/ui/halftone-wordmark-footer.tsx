@@ -177,6 +177,7 @@ const HWF_CSS = `
   background-repeat: no-repeat; background-position: 0 100%; transition: opacity .25s ease, background-size .35s cubic-bezier(.2,.7,.1,1);
 }
 .hwf-col a:hover, .hwf-up:hover { opacity: 1; background-size: 100% 1px; }
+@media (hover: none) { .hwf-col a:active, .hwf-up:active { opacity: 1; background-size: 100% 1px; } }
 .hwf-col a:focus-visible, .hwf-up:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; opacity: 1; }
 .hwf-rule {
   position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: 16px;
@@ -407,16 +408,26 @@ export default function HalftoneWordmarkFooter({
       if (!raf && visible) raf = requestAnimationFrame(loop)
     }
 
-    const toLocal = (e: PointerEvent) => {
+    const toLocal = (e: { clientX: number; clientY: number }) => {
       const b = canvas.getBoundingClientRect()
       return [e.clientX - b.left, e.clientY - b.top]
     }
-    const onMove = (e: PointerEvent) => {
+    const pushFrom = (e: { clientX: number; clientY: number }) => {
       if (!opts.current.interactive) return
       const p = toLocal(e)
       px = p[0]
       py = p[1]
       wake()
+    }
+    // A finger is followed with touch events, which keep arriving while the page scrolls under it
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') pushFrom(e)
+    }
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches[0]) pushFrom(e.touches[0])
+    }
+    const onPointerLeave = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') onLeave()
     }
     const onLeave = () => {
       px = -1e5
@@ -436,8 +447,12 @@ export default function HalftoneWordmarkFooter({
     wake()
 
     root.addEventListener('pointermove', onMove)
-    root.addEventListener('pointerleave', onLeave)
+    root.addEventListener('pointerleave', onPointerLeave)
     root.addEventListener('pointerdown', onDown)
+    root.addEventListener('touchstart', onTouch, { passive: true })
+    root.addEventListener('touchmove', onTouch, { passive: true })
+    root.addEventListener('touchend', onLeave)
+    root.addEventListener('touchcancel', onLeave)
     const ro = new ResizeObserver(() => {
       layout()
       wake()
@@ -464,8 +479,12 @@ export default function HalftoneWordmarkFooter({
       ro.disconnect()
       io.disconnect()
       root.removeEventListener('pointermove', onMove)
-      root.removeEventListener('pointerleave', onLeave)
+      root.removeEventListener('pointerleave', onPointerLeave)
       root.removeEventListener('pointerdown', onDown)
+      root.removeEventListener('touchstart', onTouch)
+      root.removeEventListener('touchmove', onTouch)
+      root.removeEventListener('touchend', onLeave)
+      root.removeEventListener('touchcancel', onLeave)
     }
   }, [key])
 

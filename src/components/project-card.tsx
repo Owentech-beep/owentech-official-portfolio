@@ -1,14 +1,17 @@
-import { useState } from 'react'
-import type { PointerEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { PointerEvent, TouchEvent } from 'react'
 import { Link } from 'react-router'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import type { Variants } from 'motion/react'
 import { ArrowUpRightIcon } from 'lucide-react'
 import type { Project } from '@/data/portfolio'
+import { cn } from '@/lib/utils'
+import { useCentreFocus } from '@/lib/use-centre-focus'
 
 /**
  * A project card with its screenshot, linking to the project's page. It tilts toward the pointer, the screenshot
- * zooms and a "View project" badge rises on hover. Tilt and zoom are off under reduced motion.
+ * zooms and a "View project" badge rises on hover. On a touch screen it tilts toward the finger, and the hover
+ * state plays while the card crosses the middle of the screen. Tilt and zoom are off under reduced motion.
  */
 
 const EASE = [0.16, 1, 0.3, 1] as const
@@ -27,6 +30,8 @@ const badgeVariants: Variants = {
 
 export function ProjectCard({ project, index }: { project: Project; index: number }) {
   const reduce = useReducedMotion()
+  const cardRef = useRef<HTMLElement>(null)
+  const focused = useCentreFocus(cardRef)
 
   // Pointer position over the card, from -0.5 to 0.5 on each axis, eased into a tilt
   const px = useMotionValue(0)
@@ -34,28 +39,47 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [TILT, -TILT]), SPRING)
   const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-TILT, TILT]), SPRING)
 
-  function handlePointerMove(event: PointerEvent<HTMLElement>) {
-    if (reduce || event.pointerType !== 'mouse') return
-    const rect = event.currentTarget.getBoundingClientRect()
-    px.set((event.clientX - rect.left) / rect.width - 0.5)
-    py.set((event.clientY - rect.top) / rect.height - 0.5)
+  function tiltToward(element: HTMLElement, clientX: number, clientY: number) {
+    if (reduce) return
+    const rect = element.getBoundingClientRect()
+    px.set(Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1) - 0.5)
+    py.set(Math.min(Math.max((clientY - rect.top) / rect.height, 0), 1) - 0.5)
   }
 
-  function handlePointerLeave() {
+  function settle() {
     px.set(0)
     py.set(0)
+  }
+
+  // A finger is followed with touch events, which keep arriving while the page scrolls under it
+  function handlePointerMove(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse') tiltToward(event.currentTarget, event.clientX, event.clientY)
+  }
+
+  function handlePointerLeave(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse') settle()
+  }
+
+  function handleTouch(event: TouchEvent<HTMLElement>) {
+    const touch = event.touches[0]
+    if (touch) tiltToward(event.currentTarget, touch.clientX, touch.clientY)
   }
 
   const page = `/projects/${project.slug}`
 
   return (
     <m.article
-      className='pc-card'
+      ref={cardRef}
+      className={cn('pc-card', focused && 'is-focused')}
       initial='rest'
-      animate='rest'
+      animate={focused ? 'hover' : 'rest'}
       whileHover='hover'
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      onTouchStart={handleTouch}
+      onTouchMove={handleTouch}
+      onTouchEnd={settle}
+      onTouchCancel={settle}
       style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}
     >
       {/* The title below is the keyboard and screen-reader link; this one is for the pointer */}
@@ -181,6 +205,10 @@ export const PROJECT_CARD_CSS = `
   }
 }
 
+.pc-card.is-focused {
+  box-shadow: 0 30px 50px -32px rgb(23 20 18 / 0.55);
+}
+
 .pc-media {
   position: relative;
   display: block;
@@ -198,6 +226,8 @@ export const PROJECT_CARD_CSS = `
 @media (hover: hover) {
   .pc-card:hover .pc-title-link { color: var(--color-ea-accent); }
 }
+
+.pc-card.is-focused .pc-title-link { color: var(--color-ea-accent); }
 
 .pc-title-link:focus-visible {
   outline: 2px solid var(--color-ea-accent);
@@ -256,6 +286,8 @@ export const PROJECT_CARD_CSS = `
 @media (hover: hover) {
   .pc-card:hover .pc-shade { opacity: 1; }
 }
+
+.pc-card.is-focused .pc-shade { opacity: 1; }
 
 .pc-badge {
   position: absolute;
