@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, ArrowUpRightIcon } from 'lucide-react'
-import { MoreLink, Reveal } from '@/components/portfolio-sections'
+import { Eyebrow, MoreLink, Reveal } from '@/components/portfolio-sections'
 import { ProjectMedia } from '@/components/project-card'
 import { InkButton } from '@/components/ui/elias-author-hero'
 import { ALL_PROJECTS, findProject } from '@/data/portfolio'
@@ -36,13 +36,9 @@ export default function ProjectPage() {
         </Reveal>
 
         <Reveal className='ps-head'>
-          <p className='ps-eyebrow'>
-            <span className='ps-index'>{String(position + 1).padStart(2, '0')}</span>
-            <span aria-hidden className='text-ea-accent'>
-              /
-            </span>
+          <Eyebrow index={String(position + 1).padStart(2, '0')}>
             {project.client ? 'Client work' : 'Personal project'}
-          </p>
+          </Eyebrow>
           <h1 className='ps-title font-ea-display'>{project.title}</h1>
         </Reveal>
 
@@ -86,7 +82,7 @@ export default function ProjectPage() {
         </div>
 
         <Reveal className='pp-next'>
-          <p className='ps-eyebrow'>Next project</p>
+          <Eyebrow>Next project</Eyebrow>
           <div className='pp-next-row'>
             <Link to={`/projects/${next.slug}`} className='pp-next-title font-ea-display'>
               {next.title}

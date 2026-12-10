@@ -9,6 +9,7 @@ import { PROJECT_CARD_CSS, ProjectCard } from '@/components/project-card'
 import HalftoneWordmarkFooter from '@/components/ui/halftone-wordmark-footer'
 import { ABOUT, CLIENT_PROJECTS, COURSES, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
 import type { Project } from '@/data/portfolio'
+import { cn } from '@/lib/utils'
 
 /**
  * The portfolio's sections: about, education, courses, tech stack, projects, contact and the footer. Pages (src/pages)
@@ -42,6 +43,22 @@ export const Reveal = ({ children, delay = 0, className }: { children: ReactNode
   )
 }
 
+/**
+ * The small label above a section title: a large accent number, a slanted accent stroke and the label in a pill with a
+ * softly pulsing dot. Without an index, only the pill.
+ */
+export const Eyebrow = ({ index, children, className }: { index?: string; children: ReactNode; className?: string }) => (
+  <p className={cn('ps-eyebrow', className)}>
+    {index && (
+      <>
+        <span className='ps-index font-ea-display'>{index}</span>
+        <span aria-hidden className='ps-slash' />
+      </>
+    )}
+    <span className='ps-label font-ea-mono'>{children}</span>
+  </p>
+)
+
 export const SectionHead = ({
   index,
   eyebrow,
@@ -55,13 +72,7 @@ export const SectionHead = ({
   as?: 'h1' | 'h2'
 }) => (
   <Reveal className='ps-head'>
-    <p className='ps-eyebrow'>
-      <span className='ps-index'>{index}</span>
-      <span aria-hidden className='text-ea-accent'>
-        /
-      </span>
-      {eyebrow}
-    </p>
+    <Eyebrow index={index}>{eyebrow}</Eyebrow>
     <Heading className='ps-title font-ea-display'>{title}</Heading>
   </Reveal>
 )
@@ -247,13 +258,9 @@ export const Contact = ({ index, first = false }: IndexProps & { first?: boolean
     <section id='contact' className='ps-contact bg-ea-ink text-ea-page'>
       <div className='ps-wrap'>
         <Reveal>
-          <p className='ps-eyebrow text-ea-page/70'>
-            <span className='ps-index'>{index}</span>
-            <span aria-hidden className='text-ea-accent'>
-              /
-            </span>
+          <Eyebrow index={index} className='text-ea-page/80'>
             Contact
-          </p>
+          </Eyebrow>
           <Heading className='ps-contact-title font-ea-display'>
             <span className='block'>Let&apos;s build</span>
             <span className='text-ea-accent block'>something.</span>
@@ -353,19 +360,63 @@ const SECTIONS_CSS = `
 
 .ps-eyebrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6em;
-  margin-bottom: 18px;
-  color: var(--color-ea-muted);
+  gap: 14px;
+  margin-bottom: 22px;
+  color: var(--color-ea-ink);
+}
+
+/* The number: large and in the accent colour, so it reads as a mark rather than text */
+.ps-index {
+  font-size: clamp(30px, 3.4vw, 46px);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--color-ea-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps-slash {
+  width: 2px;
+  height: 1.9em;
+  border-radius: 2px;
+  background: var(--color-ea-accent);
+  transform: rotate(22deg);
+}
+
+.ps-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 4%, transparent);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-weight: 500;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
-.ps-index {
-  color: var(--color-ea-accent);
-  font-weight: 600;
+.ps-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-ea-accent);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ea-accent) 45%, transparent);
+  animation: ps-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes ps-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ea-accent) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-label::before { animation: none; }
 }
 
 .ps-title {
