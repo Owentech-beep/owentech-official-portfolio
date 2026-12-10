@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { MouseEvent } from 'react'
-import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { Elias } from '@/components/ui/elias-author-hero'
 import { SectionsRoot, SiteFooter } from '@/components/portfolio-sections'
 import { CV, FEATURED, LETTER, PORTRAIT, PROFILE } from '@/data/portfolio'
@@ -8,7 +8,8 @@ import { CV, FEATURED, LETTER, PORTRAIT, PROFILE } from '@/data/portfolio'
 /**
  * The frame every page shares: the Elias theme and navbar on top, the page in the middle, the footer below.
  * The home page gets the full hero; every other page gets the navbar alone. The opening ink splash plays once,
- * on the first page load, whichever page the visitor lands on (Safari often reopens the last page visited).
+ * on the first page load. On a phone or tablet the site always opens on the home page, even when the browser
+ * reopens another page (as Safari does with the last page visited) or a direct link points elsewhere.
  */
 
 const NAV = {
@@ -48,14 +49,23 @@ export function SiteLayout() {
   const handleClick = useInAppLinks()
   const isHome = pathname === '/'
 
+  // Decided once, on the first load: a touch screen landing anywhere but home is sent home before anything
+  // renders. Only that first load is redirected; once home, every other page opens normally
+  const [startHome] = useState(() => pathname !== '/' && window.matchMedia('(hover: none)').matches)
+  const [arrivedHome, setArrivedHome] = useState(false)
+  if (startHome && isHome && !arrivedHome) setArrivedHome(true)
+  const sendingHome = startHome && !arrivedHome && !isHome
+
   // Once the visitor moves to another page, the splash never plays again (state adjusted during render, so the
   // next page never mounts with the splash for a frame first)
-  const [landingPath] = useState(pathname)
+  const [landingPath] = useState(startHome ? '/' : pathname)
   const [skipSplash, setSkipSplash] = useState(false)
-  if (pathname !== landingPath && !skipSplash) setSkipSplash(true)
+  if (!sendingHome && pathname !== landingPath && !skipSplash) setSkipSplash(true)
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const withActive = (links: typeof NAV.left) => links.map(link => ({ ...link, active: isActive(link.href) }))
+
+  if (sendingHome) return <Navigate to='/' replace />
 
   return (
     // The click handler only catches link clicks bubbling up from inside (Enter on a link fires click too)
