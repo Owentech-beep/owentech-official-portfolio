@@ -258,7 +258,7 @@ export const Contact = ({ index, first = false }: IndexProps & { first?: boolean
     <section id='contact' className='ps-contact bg-ea-ink text-ea-page'>
       <div className='ps-wrap'>
         <Reveal>
-          <Eyebrow index={index} className='text-ea-page/80'>
+          <Eyebrow index={index} className='ps-eyebrow-light'>
             Contact
           </Eyebrow>
           <Heading className='ps-contact-title font-ea-display'>
@@ -368,6 +368,16 @@ const SECTIONS_CSS = `
 }
 
 /* The number: large and in the accent colour, so it reads as a mark rather than text */
+/* On a dark section: light text and pill, the number and dot stay in the accent colour */
+.ps-eyebrow.ps-eyebrow-light {
+  color: var(--color-ea-page);
+}
+
+.ps-eyebrow-light .ps-label {
+  border-color: color-mix(in oklab, var(--color-ea-page) 35%, transparent);
+  background: color-mix(in oklab, var(--color-ea-page) 8%, transparent);
+}
+
 .ps-index {
   font-size: clamp(30px, 3.4vw, 46px);
   font-weight: 900;
