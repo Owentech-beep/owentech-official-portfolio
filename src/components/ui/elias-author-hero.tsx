@@ -692,6 +692,7 @@ type InkSplashProps = { onOpen: () => void }
 /**
  * The opening scene on a page of ink. The name is drawn in outline as if on a proof, a circle of light
  * sweeps in and floods the letters solid, then the light opens from the centre into a hole onto the hero.
+ * Under reduced motion it is a calm cross-fade instead: the solid name fades in, holds, then fades to the hero.
  */
 const InkSplash = ({ onOpen }: InkSplashProps) => {
   // Context
@@ -705,8 +706,10 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
   const openedRef = useRef(false)
 
   // Hooks
+  const reduceMotion = useReduce()
   const clipId = useId()
   const hole = useMotionValue(0)
+  const fade = useMotionValue(1)
   const holeEdge = useTransform(hole, value => value - 1)
   const maskImage = useMotionTemplate`radial-gradient(circle ${hole}px at 50% 50%, transparent ${holeEdge}px, #000 ${hole}px)`
 
@@ -726,11 +729,17 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
     openedRef.current = true
     onOpen()
 
+    if (reduceMotion) {
+      animate(fade, 0, { duration: 0.6, ease: 'easeOut' }).then(() => setDone(true))
+
+      return
+    }
+
     // Grows until the hole passes the screen's corners
     const radius = Math.hypot(window.innerWidth, window.innerHeight) / 2 + 24
 
     animate(hole, radius, { duration: SPLASH.openDuration, ease: SWEEP_EASE }).then(() => setDone(true))
-  }, [hole, onOpen, SPLASH.openDuration])
+  }, [hole, fade, onOpen, reduceMotion, SPLASH.openDuration])
 
   // Waits for the display font so the outlines trace the real letters, but never longer than fontTimeout
   useEffect(() => {
@@ -776,7 +785,7 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
     <m.div
       aria-hidden
       className='ea-splash bg-ea-ink fixed top-0 left-0 z-50 flex h-svh w-full flex-col'
-      style={{ maskImage, WebkitMaskImage: maskImage }}
+      style={{ maskImage, WebkitMaskImage: maskImage, opacity: fade }}
       onPointerDown={open}
     >
       <div className='ea-wrap flex h-19 shrink-0 items-center'>
@@ -798,7 +807,13 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
       {/* Centred in the whole screen, not under the label row, so the name sits at the true middle */}
       <div className='pointer-events-none absolute inset-0 flex items-center justify-center'>
         {/* The view box hugs the letters (cap top of the first line to the baseline of the second) */}
-        <svg viewBox={`0 ${viewTop} 1000 ${viewHeight}`} className='ea-splash-name font-ea-display font-black'>
+        <m.svg
+          viewBox={`0 ${viewTop} 1000 ${viewHeight}`}
+          className='ea-splash-name font-ea-display font-black'
+          initial={reduceMotion ? { opacity: 0 } : false}
+          animate={reduceMotion && tracing ? { opacity: 1 } : undefined}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+        >
           <defs>
             <clipPath id={wipeId}>
               {/* The pen: a wipe that crosses the name left to right, leaving the outlines behind it */}
@@ -827,16 +842,18 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
           </defs>
 
           {/* Outlines come from the letters' silhouettes, so overlapping shapes inside a letter never show */}
-          <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={500} y={firstBase} fontSize={firstSize} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
-              {NAME.first.toUpperCase()}
-            </text>
-            <text x={500} y={lastBase} fontSize={lastSize} letterSpacing='0.02em' fill='var(--color-ea-page)'>
-              {NAME.last.toUpperCase()}
-            </text>
-          </g>
+          {!reduceMotion && (
+            <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
+              <text x={500} y={firstBase} fontSize={firstSize} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+                {NAME.first.toUpperCase()}
+              </text>
+              <text x={500} y={lastBase} fontSize={lastSize} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+                {NAME.last.toUpperCase()}
+              </text>
+            </g>
+          )}
 
-          <g clipPath={`url(#${clipId})`} textAnchor='middle'>
+          <g clipPath={reduceMotion ? undefined : `url(#${clipId})`} textAnchor='middle'>
             <text x={500} y={firstBase} fontSize={firstSize} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
@@ -844,7 +861,7 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
               {NAME.last.toUpperCase()}
             </text>
           </g>
-        </svg>
+        </m.svg>
       </div>
     </m.div>
   )
@@ -1826,7 +1843,7 @@ const HeroSection = () => {
     >
       <AuthorInkFilters />
       {cursorActive && <InkCursor />}
-      {!prefersReduced && !SKIP_SPLASH && <InkSplash onOpen={handleSplashOpen} />}
+      {!SKIP_SPLASH && <InkSplash onOpen={handleSplashOpen} />}
 
       <IntroContext.Provider value={started}>
         <HeroNavbar />
@@ -3185,13 +3202,6 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   max-height: 70%;
   height: auto;
   overflow: visible;
-}
-
-/* With reduced motion the splash never shows, even for the moment before the script decides to skip it */
-@media (prefers-reduced-motion: reduce) {
-  .ea-splash {
-    display: none;
-  }
 }
 
 /* The custom cursor stands in for the system one everywhere in the hero, links and the splash included */
