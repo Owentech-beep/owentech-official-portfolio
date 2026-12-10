@@ -8,7 +8,7 @@ import { CV, FEATURED, LETTER, PORTRAIT, PROFILE } from '@/data/portfolio'
 /**
  * The frame every page shares: the Elias theme and navbar on top, the page in the middle, the footer below.
  * The home page gets the full hero; every other page gets the navbar alone. The opening ink splash plays once,
- * on a first visit that lands on the home page.
+ * on the first page load, whichever page the visitor lands on (Safari often reopens the last page visited).
  */
 
 const NAV = {
@@ -48,10 +48,11 @@ export function SiteLayout() {
   const handleClick = useInAppLinks()
   const isHome = pathname === '/'
 
-  // Once the visitor has left the home page, coming back skips the splash (state adjusted during render, so the
-  // hero never mounts with the splash for a frame first)
-  const [skipSplash, setSkipSplash] = useState(!isHome)
-  if (!isHome && !skipSplash) setSkipSplash(true)
+  // Once the visitor moves to another page, the splash never plays again (state adjusted during render, so the
+  // next page never mounts with the splash for a frame first)
+  const [landingPath] = useState(pathname)
+  const [skipSplash, setSkipSplash] = useState(false)
+  if (pathname !== landingPath && !skipSplash) setSkipSplash(true)
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const withActive = (links: typeof NAV.left) => links.map(link => ({ ...link, active: isActive(link.href) }))

@@ -729,6 +729,9 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
     openedRef.current = true
     onOpen()
 
+    // Opens onto the top of the page, even when the browser restored a scroll position on reload
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+
     if (reduceMotion) {
       animate(fade, 0, { duration: 0.6, ease: 'easeOut' }).then(() => setDone(true))
 
@@ -1932,11 +1935,23 @@ const HeroSection = () => {
 /* ----------------------------- Bar ----------------------------- */
 
 // The navbar alone, for inner pages: same layout and styles as in the hero, its entrance playing at once
-const HeroBar = () => (
-  <section className='ea-hero ea-hero-bar bg-ea-page text-ea-ink font-ea-sans relative'>
-    <HeroNavbar />
-  </section>
-)
+// The navbar alone, for every page but home; a first visit landing here still opens with the ink splash
+const HeroBar = () => {
+  const { SKIP_SPLASH } = useElias()
+  const handleSplashOpen = useCallback(() => {}, [])
+
+  return (
+    <section className='ea-hero ea-hero-bar bg-ea-page text-ea-ink font-ea-sans relative'>
+      {!SKIP_SPLASH && (
+        <>
+          <AuthorInkFilters />
+          <InkSplash onOpen={handleSplashOpen} />
+        </>
+      )}
+      <HeroNavbar />
+    </section>
+  )
+}
 
 /* ----------------------------- Root ----------------------------- */
 
