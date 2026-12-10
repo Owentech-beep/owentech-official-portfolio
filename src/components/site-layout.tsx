@@ -1,0 +1,93 @@
+import { useState } from 'react'
+import type { MouseEvent } from 'react'
+import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Elias } from '@/components/ui/elias-author-hero'
+import { SectionsRoot, SiteFooter } from '@/components/portfolio-sections'
+import { CV, FEATURED, LETTER, PORTRAIT, PROFILE } from '@/data/portfolio'
+
+/**
+ * The frame every page shares: the Elias theme and navbar on top, the page in the middle, the footer below.
+ * The home page gets the full hero; every other page gets the navbar alone. The opening ink splash plays once,
+ * on a first visit that lands on the home page.
+ */
+
+const NAV = {
+  left: [
+    { label: 'About', href: '/about' },
+    { label: 'Education', href: '/education' }
+  ],
+  right: [
+    { label: 'Projects', href: '/projects' },
+    { label: 'Contact', href: '/contact' }
+  ]
+}
+
+// Same-site page links rendered as plain <a> (the hero's navbar, the footer) navigate inside the app instead of
+// reloading the page. Files (the CV), new tabs, downloads and modified clicks are left to the browser.
+function useInAppLinks() {
+  const navigate = useNavigate()
+
+  return (event: MouseEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    const anchor = (event.target as HTMLElement).closest('a')
+    if (!anchor || anchor.target || anchor.hasAttribute('download')) return
+
+    const href = anchor.getAttribute('href')
+    if (!href || !href.startsWith('/') || href.startsWith('//')) return
+    if (/\.[a-z0-9]+($|[?#])/i.test(href)) return
+
+    event.preventDefault()
+    navigate(href)
+  }
+}
+
+export function SiteLayout() {
+  const { pathname } = useLocation()
+  const handleClick = useInAppLinks()
+  const isHome = pathname === '/'
+
+  // Once the visitor has left the home page, coming back skips the splash (state adjusted during render, so the
+  // hero never mounts with the splash for a frame first)
+  const [skipSplash, setSkipSplash] = useState(!isHome)
+  if (!isHome && !skipSplash) setSkipSplash(true)
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+  const withActive = (links: typeof NAV.left) => links.map(link => ({ ...link, active: isActive(link.href) }))
+
+  return (
+    // The click handler only catches link clicks bubbling up from inside (Enter on a link fires click too)
+    <div onClick={handleClick}>
+      <ScrollRestoration />
+      <Elias
+        variant={isHome ? 'full' : 'bar'}
+        skipSplash={skipSplash}
+        brand={{ name: PROFILE.first, href: '/' }}
+        navLinks={{ left: withActive(NAV.left), right: withActive(NAV.right) }}
+        navCta={{ label: 'Download CV', href: CV.href, download: CV.fileName }}
+        navStatus={{ label: 'Open to work', detail: PROFILE.location }}
+        name={{ first: PROFILE.first, last: PROFILE.last }}
+        // MAKHUWILA is longer than the design's MONROE, so the lines are scaled to keep the composition intact
+        nameScale={{ first: 0.91, last: 0.68 }}
+        intro={{
+          roles: ['Developer', 'Builder', 'Problem solver'],
+          headline: ['Software that feels', 'thoughtful, fast', 'and human.'],
+          description:
+            'I design and build web apps for clients and for myself, from the first sketch to the deployed product.'
+        }}
+        portrait={PORTRAIT}
+        books={FEATURED}
+        bookCard={{ href: '/projects', open: 'Open', close: 'Close and show the next project', folio: '1' }}
+        letter={LETTER}
+        socialLinks={PROFILE.socials}
+        motion={{ cursor: { readLabel: 'Open' } }}
+      >
+        <SectionsRoot>
+          <Outlet />
+          <SiteFooter />
+        </SectionsRoot>
+      </Elias>
+    </div>
+  )
+}
