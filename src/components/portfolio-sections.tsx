@@ -6,6 +6,9 @@ import { ArrowRightIcon } from 'lucide-react'
 import { InkButton } from '@/components/ui/elias-author-hero'
 import { LogoMarquee } from '@/components/ui/logo-marquee'
 import { ContactForm } from '@/components/contact-form'
+import { GridBackground } from '@/components/ui/grid-background'
+import { ScrollRevealText } from '@/components/ui/scroll-reveal-text'
+import { SplitMaskText } from '@/components/ui/split-mask-text'
 import { PROJECT_CARD_CSS, ProjectCard } from '@/components/project-card'
 import HalftoneWordmarkFooter from '@/components/ui/halftone-wordmark-footer'
 import { ABOUT, CLIENT_PROJECTS, COURSES, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
@@ -69,14 +72,18 @@ export const SectionHead = ({
 }: {
   index: string
   eyebrow: string
-  title: ReactNode
+  title: string
   /** h1 when the section opens its page */
   as?: 'h1' | 'h2'
 }) => (
-  <Reveal className='ps-head'>
-    <Eyebrow index={index}>{eyebrow}</Eyebrow>
-    <Heading className='ps-title font-ea-display'>{title}</Heading>
-  </Reveal>
+  <div className='ps-head'>
+    <Reveal>
+      <Eyebrow index={index}>{eyebrow}</Eyebrow>
+    </Reveal>
+    <Heading className='ps-title font-ea-display'>
+      <SplitMaskText text={title} delay={0.1} />
+    </Heading>
+  </div>
 )
 
 // A text link to another page, with an arrow that nudges forward on hover
@@ -92,23 +99,22 @@ export const MoreLink = ({ to, children }: { to: string; children: ReactNode }) 
 /** With preview, only the statement and first paragraph, and a link to the About page */
 export const About = ({ index, preview = false, first = false }: IndexProps & { preview?: boolean; first?: boolean }) => (
   <section id='about' className='ps-section'>
+    <GridBackground />
     <div className='ps-wrap ps-split'>
       <SectionHead
         index={index}
         eyebrow='About me'
-        title={<>Hello, I&apos;m {PROFILE.first}.</>}
+        title={`Hello, I'm ${PROFILE.first}.`}
         as={first ? 'h1' : 'h2'}
       />
 
       <div className='ps-split-body'>
-        <Reveal>
-          <p className='ps-statement'>{ABOUT.statement}</p>
-        </Reveal>
-        <Reveal delay={0.1} className='ps-prose'>
+        <ScrollRevealText text={ABOUT.statement} className='ps-statement' />
+        <div className='ps-prose'>
           {(preview ? ABOUT.paragraphs.slice(0, 1) : ABOUT.paragraphs).map(paragraph => (
-            <p key={paragraph}>{paragraph}</p>
+            <ScrollRevealText key={paragraph} text={paragraph} />
           ))}
-        </Reveal>
+        </div>
         {preview ? (
           <Reveal delay={0.2} className='ps-cv'>
             <MoreLink to='/about'>More about me</MoreLink>
@@ -274,8 +280,8 @@ export const Contact = ({ index, first = false }: IndexProps & { first?: boolean
             Contact
           </Eyebrow>
           <Heading className='ps-contact-title font-ea-display'>
-            <span className='block'>Let&apos;s build</span>
-            <span className='text-ea-accent block'>something.</span>
+            <SplitMaskText text="Let's build" delay={0.1} />
+            <SplitMaskText text='something.' delay={0.35} className='text-ea-accent' />
           </Heading>
         </Reveal>
         <div className='ps-contact-grid'>
@@ -362,6 +368,8 @@ const SECTIONS_CSS = `
 
 .ps-section {
   padding-block: clamp(72px, 10vw, 140px);
+  position: relative;
+  isolation: isolate;
   border-top: 1px solid var(--ps-line);
   scroll-margin-top: 0;
 }
@@ -473,7 +481,7 @@ const SECTIONS_CSS = `
 
 .ps-statement {
   font-size: clamp(26px, 3.2vw, 44px);
-  font-weight: 500;
+  font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -492,9 +500,9 @@ const SECTIONS_CSS = `
   display: grid;
   gap: 16px;
   max-width: 60ch;
-  color: var(--color-ea-muted);
+  color: var(--color-ea-ink);
   font-size: 17px;
-  font-weight: 300;
+  font-weight: 600;
   line-height: 1.65;
 }
 

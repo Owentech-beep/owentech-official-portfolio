@@ -3,6 +3,7 @@ import { ArrowLeftIcon, ArrowUpRightIcon } from 'lucide-react'
 import { Eyebrow, MoreLink, Reveal } from '@/components/portfolio-sections'
 import { ProjectMedia } from '@/components/project-card'
 import { InkButton } from '@/components/ui/elias-author-hero'
+import { SplitMaskText } from '@/components/ui/split-mask-text'
 import { ALL_PROJECTS, findProject } from '@/data/portfolio'
 import { usePageTitle } from '@/lib/use-page-title'
 import NotFoundPage from '@/pages/not-found'
@@ -35,12 +36,16 @@ export default function ProjectPage() {
           </Link>
         </Reveal>
 
-        <Reveal className='ps-head'>
-          <Eyebrow index={String(position + 1).padStart(2, '0')}>
-            {project.client ? 'Client work' : 'Personal project'}
-          </Eyebrow>
-          <h1 className='ps-title font-ea-display'>{project.title}</h1>
-        </Reveal>
+        <div className='ps-head'>
+          <Reveal>
+            <Eyebrow index={String(position + 1).padStart(2, '0')}>
+              {project.client ? 'Client work' : 'Personal project'}
+            </Eyebrow>
+          </Reveal>
+          <h1 className='ps-title font-ea-display'>
+            <SplitMaskText key={project.slug} text={project.title} delay={0.1} />
+          </h1>
+        </div>
 
         <Reveal delay={0.1} className='pp-media pc-media'>
           <ProjectMedia project={project} eager />
