@@ -1,6 +1,6 @@
-import type { EliasBook } from '@/components/ui/elias-author-hero'
+import type { EliasBook, EliasPortrait } from '@/components/ui/elias-author-hero'
 import type { Logo } from '@/components/ui/logo-marquee'
-import heroImage from '@/assets/hero.webp'
+import heroStudio from '@/assets/hero-studio.webp'
 
 /**
  * Everything on the site comes from this file: edit the details here (education, projects, links) and the pages
@@ -39,15 +39,18 @@ export const CONTACT = {
 }
 
 /**
- * Your photo in the hero: a transparent cut-out (src/assets/hero.webp) that stands on the hero's bottom edge, in front
- * of the name. Replace that file to change the photo, and update width and height to its size.
+ * Your photo in the hero: a transparent cut-out (src/assets/hero-studio.webp) that stands on the hero's bottom edge,
+ * in front of the name, centred over the last name. Set width and height to the file's size. Add more photos to the
+ * list and they take turns, in order.
  */
-export const PORTRAIT = {
-  src: heroImage,
-  width: 419,
-  height: 786,
-  alt: 'Owen Makhuwila sitting in a red gaming chair'
-}
+export const PORTRAITS: EliasPortrait[] = [
+  {
+    src: heroStudio,
+    width: 568,
+    height: 945,
+    alt: 'Owen Makhuwila in a dark wool coat and glasses'
+  }
+]
 
 export const ABOUT = {
   statement: 'I build thoughtful software that turns complex problems into simple, reliable experiences.',

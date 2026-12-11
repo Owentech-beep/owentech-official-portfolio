@@ -7,7 +7,7 @@
  * Content lives in props (see EliasProps); the demo supplies the original author, books and letter.
  *
  * Dependencies: motion (motion/react), lucide-react
- * Fonts: the design uses Inter (900), Figtree (300-600) and IBM Plex Mono (400); load them in the host page, the
+ * Fonts: the design uses Inter (900), Figtree (300-800) and IBM Plex Mono (400); load them in the host page, the
  * component falls back to the system sans stack until they are available.
  *
  * Usage: <Elias name={{ first: 'Ada', last: 'Lovelace' }} intro={{ roles: ['Author'], headline: ['Hello'], description: '...' }} />
@@ -85,6 +85,13 @@ export interface EliasSocialLink {
   href: string
 }
 
+export interface EliasPortrait {
+  src: string
+  alt: string
+  width: number
+  height: number
+}
+
 export interface EliasMotion {
   /** When each part starts revealing, in seconds after the splash opens */
   delays: { nav: number; first: number; last: number; portrait: number; book: number; pad: number; intro: number; socials: number }
@@ -100,6 +107,8 @@ export interface EliasMotion {
   bookOpen: number
   /** How long each book rests before the next slides in, in seconds */
   bookCycle: number
+  /** How long each portrait stands before the next rises over it, in seconds */
+  portraitCycle: number
   /** The ink spotlight: radius in px and the delay before it opens, in seconds */
   spotlight: { radius: number; readyAfter: number }
   /** The custom cursor sizes in px and the label shown over the book */
@@ -143,8 +152,11 @@ export interface EliasProps {
   nameScale?: { first?: number; last?: number }
   /** Roles, the hand-broken headline lines and the description under them. Default: empty */
   intro?: { roles: string[]; headline: string[]; description: string }
-  /** The cut-out portrait (transparent, cropped at the waist); omit to render without one */
-  portrait?: { src: string; alt: string; width: number; height: number }
+  /**
+   * The cut-out portraits (transparent, cropped at the waist). With more than one they take turns, each rising
+   * over the last from the bottom edge. Default: none
+   */
+  portraits?: EliasPortrait[]
   /** Books shown one at a time in the book card; omit to hide the card. Default: none */
   books?: EliasBook[]
   /** Link and labels shared by the book card. Default: empty */
@@ -185,6 +197,7 @@ const DEFAULT_MOTION: EliasMotion = {
   bookTilt: 14,
   bookOpen: 34,
   bookCycle: 3,
+  portraitCycle: 6,
   spotlight: { radius: 145, readyAfter: 2.1 },
   cursor: { dot: 10, ring: 44, disc: 72, readLabel: 'Click' }
 }
@@ -214,7 +227,7 @@ interface EliasContextValue {
   NAME: { first: string; last: string }
   NAME_SCALE: { first: number; last: number }
   INTRO: { roles: string[]; headline: string[]; description: string }
-  IMAGES: { portrait: { src: string; alt: string; width: number; height: number } | undefined }
+  IMAGES: { portraits: EliasPortrait[] }
   BOOKS: EliasBook[]
   BOOK_CARD: { href: string; open: string; close: string; folio: string }
   LETTER: EliasLetter
@@ -260,6 +273,27 @@ const useIntroStarted = () => useContext(IntroContext)
 const OnScreenContext = createContext(true)
 
 const useHeroOnScreen = () => useContext(OnScreenContext)
+
+/**
+ * Which portrait stands in front and which one it is covering. While running, the next portrait takes over every
+ * `seconds`; it holds while the hero is off screen
+ */
+const usePortraitTurn = (count: number, running: boolean, seconds: number) => {
+  const [turn, setTurn] = useState({ current: 0, previous: -1 })
+
+  useEffect(() => {
+    if (!running || count < 2) return
+
+    const timer = window.setInterval(
+      () => setTurn(({ current }) => ({ current: (current + 1) % count, previous: current })),
+      seconds * 1000
+    )
+
+    return () => window.clearInterval(timer)
+  }, [running, count, seconds])
+
+  return turn
+}
 
 
 // Whether a media query matches, kept in sync as the window or device changes; false on the server
@@ -1743,6 +1777,27 @@ const HeroSection = () => {
   // The custom cursor replaces the system one only with a mouse, and never under reduced motion
   const cursorActive = finePointer && !prefersReduced
 
+  const { portraits } = IMAGES
+  const turn = usePortraitTurn(portraits.length, started && onScreen, MOTION.portraitCycle)
+  const frontPortrait = portraits[turn.current]
+
+  // A portrait rises from the bottom edge while settling from a slight scale; under reduced motion it fades
+  const portraitHidden = reduceMotion ? { opacity: 0 } : { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.06 }
+  const portraitShown = reduceMotion ? { opacity: 1 } : { clipPath: 'inset(0% 0% 0% 0%)', scale: 1 }
+
+  /**
+   * The first portrait arrives with the entrance; later ones rise over the one before, which holds still until it
+   * is covered and then drops away at once, so it never shows through the new cut-out's gaps
+   */
+  const swapDuration = reduceMotion ? 0.8 : 1.2
+  const portraitTransition = (index: number): Transition => {
+    if (index === turn.previous) return { duration: 0, delay: swapDuration }
+    if (index !== turn.current) return { duration: 0 }
+    if (turn.previous === -1) return reveal(reduceMotion, delays.portrait, 1.3)
+
+    return { duration: swapDuration, ease: reduceMotion ? 'easeInOut' : EASE }
+  }
+
   // CSS variables the layer masks read; Motion writes them without re-rendering, though its types omit them
   const spotStyle = { '--ea-spot-x': spotXVar, '--ea-spot-y': spotYVar, '--ea-spot-r': spotRadiusVar } as MotionStyle
 
@@ -1883,36 +1938,54 @@ const HeroSection = () => {
 
               <div className='ea-layer ea-layer-portrait ea-layer-base'>
                 {/**
-                 * Revealed from its bottom edge upward while settling from a slight scale anchored there. It stays fully
-                 * opaque throughout, so the name never shows through it while it arrives
+                 * Each portrait is revealed from its bottom edge upward, fully opaque throughout, so neither the name
+                 * nor the portrait behind shows through it while it arrives. Each is centred by its own proportions
                  */}
-                {IMAGES.portrait && (
-                <m.img
-                  src={IMAGES.portrait.src}
-                  alt={IMAGES.portrait.alt}
-                  width={IMAGES.portrait.width}
-                  height={IMAGES.portrait.height}
-                  fetchPriority='high'
-                  decoding='async'
-                  className='ea-portrait origin-bottom'
-                  style={{ x: portraitX }}
-                  initial={{ clipPath: 'inset(100% 0% 0% 0%)', scale: 1.06 }}
-                  animate={started ? { clipPath: 'inset(0% 0% 0% 0%)', scale: 1 } : undefined}
-                  transition={reveal(reduceMotion, delays.portrait, 1.3)}
-                />
-                )}
+                {portraits.map((portrait, index) => {
+                  const front = index === turn.current
+                  const behind = index === turn.previous
+
+                  return (
+                    <m.img
+                      key={portrait.src}
+                      src={portrait.src}
+                      alt={front ? portrait.alt : ''}
+                      width={portrait.width}
+                      height={portrait.height}
+                      fetchPriority={index === 0 ? 'high' : 'low'}
+                      decoding='async'
+                      className='ea-portrait origin-bottom'
+                      style={
+                        {
+                          x: portraitX,
+                          zIndex: front ? 2 : behind ? 1 : 0,
+                          '--ea-portrait-ratio': portrait.width / portrait.height
+                        } as MotionStyle
+                      }
+                      initial={portraitHidden}
+                      animate={started && front ? portraitShown : portraitHidden}
+                      transition={portraitTransition(index)}
+                    />
+                  )
+                })}
               </div>
 
-              {spotActive && IMAGES.portrait && (
+              {spotActive && frontPortrait && (
                 <div aria-hidden className='ea-layer ea-layer-portrait ea-layer-ink'>
                   <m.img
-                    src={IMAGES.portrait.src}
+                    key={frontPortrait.src}
+                    src={frontPortrait.src}
                     alt=''
-                    width={IMAGES.portrait.width}
-                    height={IMAGES.portrait.height}
+                    width={frontPortrait.width}
+                    height={frontPortrait.height}
                     decoding='async'
                     className='ea-portrait ea-ink-portrait'
-                    style={{ x: portraitX }}
+                    style={
+                      {
+                        x: portraitX,
+                        '--ea-portrait-ratio': frontPortrait.width / frontPortrait.height
+                      } as MotionStyle
+                    }
                   />
                 </div>
               )}
@@ -2915,8 +2988,11 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     --ea-head: calc(55 * var(--ea-u));
     --ea-portrait-max: max(738 * var(--ea-u), 640px);
 
-    /* The portrait keeps its place against the last name (which is set from the right edge), never nearer than 221px */
-    --ea-portrait-left: max(100cqw - 1070 * var(--ea-u), 221px);
+    /**
+     * Where the widest portrait's left edge falls (each one centres itself, see .ea-portrait), so the letter keeps
+     * clear of them all. --ea-portrait-ratio is the widest portrait's width over its height
+     */
+    --ea-portrait-left: max((100cqw - var(--ea-portrait-h) * var(--ea-portrait-ratio, 0.533)) / 2, 221px);
     --ea-top: max(10 * var(--ea-u) + var(--ea-slack) * 0.15, 100cqh - var(--ea-portrait-max) - var(--ea-head));
     --ea-portrait-h: min(100cqh - var(--ea-top) - var(--ea-head), var(--ea-portrait-max));
     /* The name's two lines: the first's cap top, then the last's, then the last's baseline (both follow the scales) */
@@ -3021,15 +3097,16 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   }
 
   /**
-   * The letter starts clear of the portrait's coat, which reaches the full width of the cut-out (1072 of its
-   * 1336px height) and drifts up to 14px with the cursor; the inset is measured from the portrait's real size
+   * The letter starts clear of the portrait, which can reach the full width of the cut-out and drifts up to 14px
+   * with the cursor; the inset is measured from the portrait's real size
    */
   .ea-pad-inner {
     min-height: 0;
     padding: calc(14 * var(--ea-u)) calc(18 * var(--ea-u)) 0
       max(
         120 * var(--ea-u),
-        var(--ea-portrait-left) + var(--ea-portrait-h) * 1072 / 1336 - 620 * var(--ea-u) + 14px + 24 * var(--ea-u)
+        var(--ea-portrait-left) + var(--ea-portrait-h) * var(--ea-portrait-ratio, 0.533) - 620 * var(--ea-u) + 14px +
+          24 * var(--ea-u)
       );
   }
 
@@ -3066,13 +3143,12 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   }
 
   /**
-   * Stands on the bottom edge with the top of its head 55px under the top of the first name. Its left edge stays
-   * put as it grows, never nearer than 221px, so the coat clears the social links and leaves the last name readable
+   * Stands on the bottom edge with the top of its head 55px under the top of the first name, centred across the
+   * composition and never nearer than 221px to the left, so it clears the social links
    */
   .ea-portrait {
-    z-index: 2;
     top: calc(100% - var(--ea-portrait-h));
-    left: var(--ea-portrait-left);
+    left: max((100cqw - var(--ea-portrait-h) * var(--ea-portrait-ratio, 0.533)) / 2, 221px);
     height: var(--ea-portrait-h);
   }
 
@@ -3463,7 +3539,7 @@ const Elias = ({
   name = { first: '', last: '' },
   nameScale,
   intro = { roles: [], headline: [], description: '' },
-  portrait,
+  portraits = [],
   books = [],
   bookCard = { href: '#', open: 'Open', close: 'Close and show the next book', folio: '1' },
   letter,
@@ -3486,7 +3562,7 @@ const Elias = ({
     NAME: name,
     NAME_SCALE: scale,
     INTRO: intro,
-    IMAGES: { portrait },
+    IMAGES: { portraits },
     BOOKS: books,
     BOOK_CARD: bookCard,
     LETTER: letter ?? EMPTY_LETTER,
@@ -3505,7 +3581,12 @@ const Elias = ({
     SKIP_SPLASH: skipSplash
   }
 
-  const rootStyle = { ...FILL, '--ea-first-scale': scale.first, '--ea-last-scale': scale.last } as CSSProperties
+  const rootStyle = {
+    ...FILL,
+    '--ea-first-scale': scale.first,
+    '--ea-last-scale': scale.last,
+    '--ea-portrait-ratio': Math.max(0, ...portraits.map(portrait => portrait.width / portrait.height)) || undefined
+  } as CSSProperties
 
   return (
     <EliasContext.Provider value={value}>

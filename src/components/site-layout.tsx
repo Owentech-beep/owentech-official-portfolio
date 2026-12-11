@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react'
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { Elias } from '@/components/ui/elias-author-hero'
 import { SectionsRoot, SiteFooter } from '@/components/portfolio-sections'
-import { CV, FEATURED, LETTER, PORTRAIT, PROFILE } from '@/data/portfolio'
+import { CV, FEATURED, LETTER, PORTRAITS, PROFILE } from '@/data/portfolio'
 
 /**
  * The frame every page shares: the Elias theme and navbar on top, the page in the middle, the footer below.
@@ -87,7 +87,7 @@ export function SiteLayout() {
           description:
             'I design and build web apps for clients and for myself, from the first sketch to the deployed product.'
         }}
-        portrait={PORTRAIT}
+        portraits={PORTRAITS}
         books={FEATURED}
         bookCard={{ href: '/projects', open: 'Open', close: 'Close and show the next project', folio: '1' }}
         letter={LETTER}
