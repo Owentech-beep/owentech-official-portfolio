@@ -23,4 +23,4 @@ No test script/test runner is configured in `package.json`.
 - Tailwind CSS v4 is wired through `@tailwindcss/vite` and `@import "tailwindcss";` in `src/index.css` (no `tailwind.config.*`).
 - TypeScript is strict about unused locals/params (`noUnusedLocals`, `noUnusedParameters`); app TS config uses `moduleResolution: "bundler"` and `jsx: "react-jsx"`.
 - `src/components/ui/elias-author-hero.tsx` is a self-contained animated component: it injects its fonts/global CSS at runtime and uses `motion/react` + `lucide-react`. Preserve this pattern when extending it; prefer the `@/` alias for internal imports.
-- `README.md` is the stock Vite template (partially stale vs actual deps/scripts); prefer `package.json`/config files as the source of truth.
+- `README.md` introduces the project to visitors on GitHub; keep its commands and folder table in step with this file.

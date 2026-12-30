@@ -1,32 +1,56 @@
-# React + TypeScript + Vite
+# Owen Makhuwila's portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+My portfolio website: who I am, the products and client projects I have built, and how to reach me.
 
-Currently, two official plugins are available:
+**[Visit the site](https://owentech-official-portfolio.vercel.app)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+[![Owen Makhuwila, full-stack developer](https://raw.githubusercontent.com/Owentech-beep/Owentech-beep/main/assets/banner.svg)](https://owentech-official-portfolio.vercel.app)
 
-## React Compiler
+## Highlights
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **An animated hero** with an ink splash, a portrait, a rotating shelf of projects and a letter that writes itself
+- **A page for every project**, generated from one data file
+- **A halftone footer** drawn on canvas, where the dots move away from your pointer
+- **A tech stack strip** that pauses when you point at it
+- **Made for phones too:** hover effects have a touch version
+- **Respects reduced motion:** animations switch off for visitors who ask for that
 
-## Expanding the Oxlint configuration
+## Built with
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+React 19, TypeScript, Vite, Tailwind CSS 4, Motion and React Router. It runs on Vercel with no backend; the contact form uses FormSubmit.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Run it locally
+
+You need Node.js.
+
+```bash
+git clone https://github.com/Owentech-beep/owentech-official-portfolio.git
+cd owentech-official-portfolio
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run lint` | Runs Oxlint |
+| `npm run build` | Checks types and builds for production |
+| `npm run preview` | Serves the production build |
+
+## Where things are
+
+| Path | What is in it |
+|---|---|
+| `src/data/` | All the text: profile, education, courses and projects |
+| `src/pages/` | One file per page |
+| `src/components/` | Sections and site-wide pieces |
+| `src/components/ui/` | Reusable interface pieces |
+| `src/lib/` | Small helpers and hooks |
+
+To add a project, add an entry to `src/data/projects.ts` and a screenshot to `public/projects/`.
+
+The hero and the footer started from [21st.dev](https://21st.dev) components and were adapted for this site. Logos come from Simple Icons.
+
+---
+
+Built by **[Owen Makhuwila](https://github.com/Owentech-beep)** · [LinkedIn](https://www.linkedin.com/in/owen-makhuwila-3772a5428/)
