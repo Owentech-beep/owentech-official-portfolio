@@ -2477,7 +2477,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
 }
 
 /**
- * Phones and tablets: the name and portrait form one framed figure, the portrait standing on a sheet of paper;
+ * Phones and tablets: the name and portrait form one framed figure, the portrait centred below the name;
  * the introduction, the writing pad, the book and the social links follow it
  */
 .ea-stage {
@@ -2561,26 +2561,23 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
 
 .ea-name-last {
   align-self: flex-end;
-  font-size: calc(22.3cqw * var(--ea-last-scale, 1));
+  font-size: calc(21.5cqw * var(--ea-last-scale, 1));
   margin-right: -0.05em;
 }
 
-/* The paper the portrait stands on, where the composition's desk sits on a wide screen */
+/* Room under the name for the rest of the portrait, which is positioned over the figure */
 .ea-figure::after {
   content: '';
   display: block;
-  width: 64cqw;
-  height: 60cqw;
-  margin: 3cqw 0 0 auto;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-ea-paper);
+  height: 63cqw;
 }
 
 .ea-portrait {
   position: absolute;
   z-index: 1;
   top: 9cqw;
-  left: -3cqw;
+  inset-inline: 0;
+  margin-inline: auto;
   height: calc(100% - 9cqw);
   width: auto;
   max-width: none;
@@ -2650,7 +2647,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   }
 
   .ea-figure::after {
-    height: 48cqw;
+    height: 51cqw;
   }
 }
 
@@ -3148,7 +3145,9 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
    */
   .ea-portrait {
     top: calc(100% - var(--ea-portrait-h));
+    right: auto;
     left: max((100cqw - var(--ea-portrait-h) * var(--ea-portrait-ratio, 0.533)) / 2, 221px);
+    margin-inline: 0;
     height: var(--ea-portrait-h);
   }
 
