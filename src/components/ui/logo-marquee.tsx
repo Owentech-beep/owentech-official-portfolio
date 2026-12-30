@@ -1,172 +1,108 @@
-"use client";
+import { memo, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import useMeasure from 'react-use-measure'
+import { cn } from '@/lib/utils'
 
-import React, { memo, useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import { useMotionValue, animate, motion, useReducedMotion } from "motion/react";
-import useMeasure from "react-use-measure";
+/**
+ * An endless strip of logos. It glides sideways, each logo floats a little out of step with its neighbours, and
+ * everything pauses where it is while the pointer rests on the strip (or a finger holds it). Still under reduced
+ * motion. The float is a CSS animation, so its 50-odd logos stay off the main thread.
+ */
 
 export type Logo = {
-  src: string;
-  alt: string;
-  width?: number;
-  height?: number;
-  /** Optional name shown beside the logo (added for the portfolio's tech stack) */
-  label?: string;
-};
+  src: string
+  alt: string
+  /** Optional name shown beside the logo */
+  label?: string
+}
 
-type InfiniteSliderProps = {
-  children: React.ReactNode;
-  gap?: number;
-  duration?: number;
-  durationOnHover?: number;
-  direction?: "horizontal" | "vertical";
-  reverse?: boolean;
-  className?: string;
-};
+type LogoMarqueeProps = {
+  logos: Logo[]
+  className?: string
+  /** Space between logos in px */
+  gap?: number
+  /** Seconds for the strip to travel one full round of its content */
+  duration?: number
+}
 
-const InfiniteSlider = memo(function InfiniteSlider({
-  children,
-  gap = 16,
-  duration = 25,
-  durationOnHover,
-  direction = "horizontal",
-  reverse = false,
-  className,
-}: InfiniteSliderProps) {
-  const [currentDuration, setCurrentDuration] = useState(duration);
-  const [ref, { width, height }] = useMeasure();
-  const translation = useMotionValue(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [key, setKey] = useState(0);
-  // Holds still for visitors who ask for reduced motion
-  const reduceMotion = useReducedMotion();
+const FLOAT_CSS = `
+.lm-float { animation: lm-float 2.8s ease-in-out calc(var(--lm-index) * -0.35s) infinite; }
+.lm-paused .lm-float { animation-play-state: paused; }
+@keyframes lm-float {
+  0%, 100% { transform: translateY(5px) rotate(-3deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .lm-float { animation: none; } }
+`
 
-  useEffect(() => {
-    if (reduceMotion) return;
-
-    const size = direction === "horizontal" ? width : height;
-    const contentSize = size + gap;
-    const from = reverse ? -contentSize / 2 : 0;
-    const to = reverse ? 0 : -contentSize / 2;
-
-    let controls;
-
-    if (isTransitioning) {
-      controls = animate(translation, [translation.get(), to], {
-        ease: "linear",
-        duration:
-          currentDuration * Math.abs((translation.get() - to) / contentSize),
-        onComplete: () => {
-          setIsTransitioning(false);
-          setKey((prev) => prev + 1);
-        },
-      });
-    } else {
-      controls = animate(translation, [from, to], {
-        ease: "linear",
-        duration: currentDuration,
-        repeat: Infinity,
-        repeatType: "loop",
-        repeatDelay: 0,
-        onRepeat: () => translation.set(from),
-      });
-    }
-
-    return controls?.stop;
-  }, [
-    key,
-    translation,
-    currentDuration,
-    width,
-    height,
-    gap,
-    isTransitioning,
-    direction,
-    reverse,
-    reduceMotion,
-  ]);
-
-  const hoverProps = durationOnHover
-    ? {
-        onHoverStart: () => {
-          setIsTransitioning(true);
-          setCurrentDuration(durationOnHover);
-        },
-        onHoverEnd: () => {
-          setIsTransitioning(true);
-          setCurrentDuration(duration);
-        },
-      }
-    : {};
-
+const LogoItem = memo(function LogoItem({ logo, index }: { logo: Logo; index: number }) {
   return (
-    <div className={cn("overflow-hidden", className)}>
-      <motion.div
-        ref={ref}
-        className="flex w-max"
-        style={{
-          ...(direction === "horizontal"
-            ? { x: translation }
-            : { y: translation }),
-          gap: `${gap}px`,
-          flexDirection: direction === "horizontal" ? "row" : "column",
-        }}
-        {...hoverProps}
-      >
-        {children}
-        {children}
-      </motion.div>
-    </div>
-  );
-});
-
-const LogoImage = memo(function LogoImage({ logo }: { logo: Logo }) {
-  const image = (
-    <img
-      alt={logo.label ? "" : logo.alt}
-      src={logo.src}
-      width={logo.width ?? "auto"}
-      height={logo.height ?? "auto"}
-      loading="lazy"
-      className="pointer-events-none h-4 select-none md:h-5"
-    />
-  );
-
-  if (!logo.label) return image;
-
-  return (
-    <span className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
-      {image}
-      <span className="text-sm font-medium md:text-base">{logo.label}</span>
+    <span
+      className='lm-item flex shrink-0 items-center gap-2.5 whitespace-nowrap'
+      style={{ '--lm-index': index } as CSSProperties}
+    >
+      <img
+        alt={logo.label ? '' : logo.alt}
+        src={logo.src}
+        width={24}
+        height={24}
+        loading='lazy'
+        draggable={false}
+        className='lm-float h-5 w-auto select-none'
+      />
+      {logo.label && <span className='text-base font-medium'>{logo.label}</span>}
     </span>
-  );
-});
+  )
+})
 
-export const LogoMarquee = memo(function LogoMarquee({
-  logos,
-  className,
-  gap = 42,
-}: {
-  logos: Logo[];
-  className?: string;
-  /** Space between logos in px (added for the portfolio) */
-  gap?: number;
-}) {
+export function LogoMarquee({ logos, className, gap = 42, duration = 60 }: LogoMarqueeProps) {
+  const [ref, { width }] = useMeasure()
+  const [paused, setPaused] = useState(false)
+  const controls = useRef<ReturnType<typeof animate> | null>(null)
+  const x = useMotionValue(0)
+  const reduceMotion = useReducedMotion()
+
+  // The strip holds two identical halves, so travelling one half and jumping back never shows a seam
+  useEffect(() => {
+    if (reduceMotion || width === 0) return
+
+    controls.current = animate(x, [-(width + gap) / 2, 0], { ease: 'linear', duration, repeat: Infinity })
+
+    return () => {
+      controls.current?.stop()
+      controls.current = null
+    }
+  }, [x, width, gap, duration, reduceMotion])
+
+  // Runs after the effect above, so a strip that restarts (a resize) while held stays paused
+  useEffect(() => {
+    if (paused) controls.current?.pause()
+    else controls.current?.play()
+  }, [paused, width, gap, duration, reduceMotion])
+
+  const hold = () => setPaused(true)
+  const release = () => setPaused(false)
+
+  const half = [...logos, ...logos]
+
   return (
     <div
       className={cn(
-        "max-w-7xl mx-auto overflow-hidden py-4 mask-[linear-gradient(to_right,transparent,black_25%,black_75%,transparent)]",
-        className,
+        'overflow-hidden py-4 mask-[linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]',
+        paused && 'lm-paused',
+        className
       )}
+      onPointerEnter={hold}
+      onPointerLeave={release}
+      onPointerCancel={release}
     >
-      <InfiniteSlider gap={gap} reverse duration={80} durationOnHover={25}>
-        {[...logos, ...logos].map((logo, i) => (
-          <LogoImage key={`${logo.alt}-${i}`} logo={logo} />
+      <style>{FLOAT_CSS}</style>
+      <motion.div ref={ref} className='flex w-max' style={{ x, gap }}>
+        {[...half, ...half].map((logo, position) => (
+          <LogoItem key={`${logo.alt}-${position}`} logo={logo} index={position % logos.length} />
         ))}
-      </InfiniteSlider>
+      </motion.div>
     </div>
-  );
-});
-
-LogoMarquee.displayName = "LogoMarquee";
-export default LogoMarquee;
+  )
+}

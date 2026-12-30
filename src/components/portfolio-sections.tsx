@@ -226,7 +226,7 @@ export const StackSection = ({ index }: IndexProps) => (
     </ul>
     <Reveal className='ps-marquee'>
       <div aria-hidden>
-        <LogoMarquee logos={TECH_LOGOS} gap={72} className='max-w-none py-0' />
+        <LogoMarquee logos={TECH_LOGOS} gap={72} className='py-[clamp(32px,4vw,52px)]' />
       </div>
     </Reveal>
   </section>
@@ -651,7 +651,6 @@ const SECTIONS_CSS = `
 
 /* The tech stack band: large logos and names; the next section's top rule closes it */
 .ps-marquee {
-  padding-block: clamp(32px, 4vw, 52px);
   border-top: 1px solid var(--ps-line);
   color: var(--color-ea-ink);
 }
@@ -667,6 +666,22 @@ const SECTIONS_CSS = `
   font-weight: 900;
   letter-spacing: -0.02em;
   text-transform: uppercase;
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The logo under the pointer grows and its name turns orange, while the strip holds still */
+.ps-marquee .lm-item {
+  transition: scale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) {
+  .ps-marquee .lm-item:hover { scale: 1.1; }
+  .ps-marquee .lm-item:hover img + span { color: var(--color-ea-accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-marquee .lm-item,
+  .ps-marquee img + span { transition: none; }
 }
 
 .ps-marquee img + span,

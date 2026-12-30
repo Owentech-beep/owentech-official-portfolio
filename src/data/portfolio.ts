@@ -128,7 +128,7 @@ export const COURSES: Course[] = [
   }
 ]
 
-/** The logo marquee in the Tech stack section; the SVGs live in public/logos (from Simple Icons) */
+/** The logo marquee in the Tech stack section; the SVGs live in public/logos (from Simple Icons), in each brand's colour */
 export const TECH_LOGOS: Logo[] = [
   { src: '/logos/react.svg', alt: 'React', label: 'React' },
   { src: '/logos/javascript.svg', alt: 'JavaScript', label: 'JavaScript' },
