@@ -1,5 +1,5 @@
-// Halftone Wordmark Footer — a site footer whose wordmark is set enormous and
-// cropped by the bottom edge, printed as a field of halftone dots. Each dot is
+// Halftone Wordmark Footer — a site footer whose wordmark is set across the full
+// width, whole, printed as a field of halftone dots. Each dot is
 // sized by how much of the letter covers its cell, so the type keeps its edges
 // at any scale. Move across it and the dots part around the pointer on springs,
 // warming in colour as they are pushed off their place; click and a shock ring
@@ -9,7 +9,8 @@
 // One file, React only. A 2D canvas for the dots and the grain, real anchors
 // for the links. Every rule in the scoped <style> is .hwf- prefixed and nothing
 // is fetched: the faces come from the host page or the fallback stacks.
-// From 21st.dev; adapted for this project (links can open in a new tab or download a file).
+// From 21st.dev; adapted for this project (links can open in a new tab or download a file; the word
+// is shown whole, in line with the columns, where the original crops it).
 
 import * as React from 'react'
 
@@ -53,12 +54,10 @@ export interface HalftoneWordmarkFooterProps {
   preset?: HalftonePreset
   /** Colour overrides, merged over the preset. */
   palette?: { background?: string; ink?: string; warm?: string }
-  /** Distance between dot centres, in CSS px. Defaults to 6. */
+  /** Distance between dot centres on a wide screen, in CSS px; finer on small ones. Defaults to 6. */
   dotGap?: number
   /** How far the pointer pushes, in CSS px. Defaults to 80. */
   radius?: number
-  /** How much of the word's cap height hangs below the bottom edge, 0–0.6. Defaults to 0.2. */
-  crop?: number
   /** Print grain over everything, 0–1. Defaults to 0.5. */
   grain?: number
   /** Pointer and click response. Defaults to true. */
@@ -162,7 +161,7 @@ const HWF_CSS = `
 }
 .hwf-root canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none; }
 .hwf-top {
-  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)) auto;
   gap: 24px; padding: clamp(22px, 3.4vw, 40px) clamp(20px, 3.4vw, 44px) 0;
   font-family: var(--hwf-mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; line-height: 1.75;
 }
@@ -205,7 +204,6 @@ export default function HalftoneWordmarkFooter({
   palette,
   dotGap = 6,
   radius = 80,
-  crop = 0.2,
   grain = 0.5,
   interactive = true,
   fontFamily = SANS_STACK,
@@ -217,12 +215,12 @@ export default function HalftoneWordmarkFooter({
   const colors = { ...(PRESETS[preset] || PRESETS.night), ...(palette || {}) }
   const rootRef = React.useRef<HTMLElement | null>(null)
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
-  const opts = React.useRef({ colors, dotGap, radius, crop, grain, interactive, fontFamily, fontWeight, wordmark })
+  const opts = React.useRef({ colors, dotGap, radius, grain, interactive, fontFamily, fontWeight, wordmark })
   // Keep the latest props for the animation loop without restarting it (runs before the effect below)
   React.useLayoutEffect(() => {
-    opts.current = { colors, dotGap, radius, crop, grain, interactive, fontFamily, fontWeight, wordmark }
+    opts.current = { colors, dotGap, radius, grain, interactive, fontFamily, fontWeight, wordmark }
   })
-  const key = [wordmark, dotGap, crop, grain, fontFamily, fontWeight, colors.background, colors.ink, colors.warm].join(
+  const key = [wordmark, dotGap, grain, fontFamily, fontWeight, colors.background, colors.ink, colors.warm].join(
     '|'
   )
 
@@ -259,7 +257,8 @@ export default function HalftoneWordmarkFooter({
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
 
-      // Set the word once, at a size that fills the width, on a 1x mask.
+      // Set the word once, whole, on a 1x mask: its ink spans the columns' width (the same gutter as .hwf-top)
+      // and stands that gutter clear of the bottom edge.
       const mask = document.createElement('canvas')
       mask.width = w
       mask.height = h
@@ -267,17 +266,18 @@ export default function HalftoneWordmarkFooter({
       if (!m) return
       m.font = o.fontWeight + ' 100px ' + o.fontFamily
       const word = o.wordmark || ' '
-      const fit = hwfFitSize(m.measureText(word).width, w * 1.02)
+      const gutter = Math.min(44, Math.max(20, w * 0.034))
+      const sample = m.measureText(word)
+      const fit = hwfFitSize(sample.actualBoundingBoxLeft + sample.actualBoundingBoxRight, w - 2 * gutter)
       m.font = o.fontWeight + ' ' + fit + 'px ' + o.fontFamily
       const box = m.measureText(word)
-      const cap = box.actualBoundingBoxAscent || fit * 0.72
-      const c = Math.max(0, Math.min(0.6, o.crop))
       m.fillStyle = '#000'
       m.textBaseline = 'alphabetic'
-      m.fillText(word, (w - box.width) / 2, h + cap * c)
+      m.fillText(word, gutter + box.actualBoundingBoxLeft, h - gutter - box.actualBoundingBoxDescent)
       const img = m.getImageData(0, 0, w, h).data
 
-      const gap = Math.max(3, o.dotGap)
+      // Finer dots on small screens, so the smaller letters keep their shape
+      const gap = Math.max(3, Math.min(o.dotGap, w / 200))
       const cols = Math.ceil(w / gap)
       const rows = Math.ceil(h / gap)
       const tmp: number[] = []

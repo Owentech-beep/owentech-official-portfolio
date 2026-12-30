@@ -346,7 +346,7 @@ export const SiteFooter = () => (
     fontFamily="'Inter', 'Helvetica Neue', Arial, sans-serif"
     fontWeight={900}
     monoFamily="'IBM Plex Mono', ui-monospace, monospace"
-    height='clamp(420px, 50vw, 600px)'
+    height='clamp(420px, 20vw + 300px, 900px)'
   />
 )
 
