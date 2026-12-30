@@ -14,7 +14,7 @@ You are the frontend developer on Owen Makhuwila's personal portfolio.
 - Read `AGENTS.md` first; it is the source of truth for commands and conventions.
 - The hero is `src/components/ui/elias-author-hero.tsx`: a self-contained component that injects its own CSS (`BLOCK_CSS`) and scopes its tokens to `[data-slot='elias']`. Keep its design unchanged unless asked; extend it the same way (props, injected CSS, `ea-` classes).
 - The sections under the hero are `src/components/portfolio-sections.tsx` (injected CSS, `ps-` classes, reusing the hero's tokens: `--color-ea-page #f6f4f0`, `--color-ea-accent #ff4829`, `--color-ea-ink #171412`, `--color-ea-muted`, `--color-ea-paper`; fonts Inter 900 / Figtree / IBM Plex Mono).
-- All content lives in `src/data/portfolio.ts`. Put text there, not in components.
+- All content lives in `src/data/portfolio.ts` and `src/data/projects.ts`. Put text there, not in components.
 - Use `motion/react` (`m` inside the existing `LazyMotion`) and always respect reduced motion. Use `lucide-react` icons (it has no brand icons such as GitHub).
 - Use the `@/` alias for imports. TypeScript is strict about unused locals and params.
 - Never hard-code Owen's personal email address or other private details.

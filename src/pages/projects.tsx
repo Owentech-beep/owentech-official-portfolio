@@ -1,4 +1,4 @@
-import { ClientProjects, PersonalProjects } from '@/components/portfolio-sections'
+import { ClientProjects, PersonalProjects, SaasProducts } from '@/components/portfolio-sections'
 import { usePageTitle } from '@/lib/use-page-title'
 
 export default function ProjectsPage() {
@@ -7,7 +7,8 @@ export default function ProjectsPage() {
   return (
     <>
       <ClientProjects index='01' first />
-      <PersonalProjects index='02' />
+      <SaasProducts index='02' />
+      <PersonalProjects index='03' />
     </>
   )
 }

@@ -11,8 +11,9 @@ import { ScrollRevealText } from '@/components/ui/scroll-reveal-text'
 import { SplitMaskText } from '@/components/ui/split-mask-text'
 import { PROJECT_CARD_CSS, ProjectCard } from '@/components/project-card'
 import HalftoneWordmarkFooter from '@/components/ui/halftone-wordmark-footer'
-import { ABOUT, CLIENT_PROJECTS, COURSES, CV, EDUCATION, PERSONAL_PROJECTS, PROFILE, TECH_LOGOS } from '@/data/portfolio'
-import type { Project } from '@/data/portfolio'
+import { ABOUT, COURSES, CV, EDUCATION, PROFILE, TECH_LOGOS } from '@/data/portfolio'
+import { CLIENT_PROJECTS, PERSONAL_PROJECTS, SAAS_PRODUCTS } from '@/data/projects'
+import type { Project } from '@/data/projects'
 import { useCentreFocus } from '@/lib/use-centre-focus'
 import { cn } from '@/lib/utils'
 
@@ -248,6 +249,15 @@ export const PersonalProjects = ({ index }: IndexProps) => (
     <div className='ps-wrap'>
       <SectionHead index={index} eyebrow='Personal projects' title='Built for curiosity' />
       <ProjectGrid projects={PERSONAL_PROJECTS} />
+    </div>
+  </section>
+)
+
+export const SaasProducts = ({ index }: IndexProps) => (
+  <section id='saas' className='ps-section'>
+    <div className='ps-wrap'>
+      <SectionHead index={index} eyebrow='My own products' title='Real SaaS products' />
+      <ProjectGrid projects={SAAS_PRODUCTS} />
     </div>
   </section>
 )

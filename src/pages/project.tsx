@@ -4,7 +4,7 @@ import { Eyebrow, MoreLink, Reveal } from '@/components/portfolio-sections'
 import { ProjectMedia } from '@/components/project-card'
 import { InkButton } from '@/components/ui/elias-author-hero'
 import { SplitMaskText } from '@/components/ui/split-mask-text'
-import { ALL_PROJECTS, findProject } from '@/data/portfolio'
+import { ALL_PROJECTS, findProject, projectKind } from '@/data/projects'
 import { usePageTitle } from '@/lib/use-page-title'
 import NotFoundPage from '@/pages/not-found'
 
@@ -21,9 +21,10 @@ export default function ProjectPage() {
   const links = project.links.filter(link => link.href !== '#')
 
   const meta = [
-    { label: project.client ? 'Client' : 'Type', value: project.client ?? 'Personal project' },
+    { label: project.client ? 'Client' : 'Type', value: project.client ?? projectKind(project) },
     { label: 'Role', value: project.role ?? 'Designer and developer' },
-    { label: 'Year', value: project.year }
+    { label: 'Year', value: project.year },
+    ...(project.status ? [{ label: 'Status', value: project.status }] : [])
   ]
 
   return (
@@ -39,7 +40,7 @@ export default function ProjectPage() {
         <div className='ps-head'>
           <Reveal>
             <Eyebrow index={String(position + 1).padStart(2, '0')}>
-              {project.client ? 'Client work' : 'Personal project'}
+              {projectKind(project)}
             </Eyebrow>
           </Reveal>
           <h1 className='ps-title font-ea-display'>

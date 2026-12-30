@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import type { Variants } from 'motion/react'
 import { ArrowUpRightIcon } from 'lucide-react'
-import type { Project } from '@/data/portfolio'
+import type { Project } from '@/data/projects'
 import { cn } from '@/lib/utils'
 import { useCentreFocus } from '@/lib/use-centre-focus'
 
@@ -66,6 +66,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   }
 
   const page = `/projects/${project.slug}`
+  const lead = project.client ?? project.status
 
   return (
     <m.article
@@ -106,9 +107,9 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           </Link>
         </h3>
 
-        {project.client && (
+        {lead && (
           <p className='pc-client'>
-            {project.client}
+            {lead}
             {project.role && <span className='pc-muted'> · {project.role}</span>}
           </p>
         )}
@@ -121,21 +122,23 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           ))}
         </ul>
 
-        <ul className='pc-links'>
-          {project.links.map(link => (
-            <li key={link.label}>
-              <a
-                href={link.href}
-                target='_blank'
-                rel='noreferrer'
-                className='ea-link inline-flex min-h-10 items-center gap-1'
-              >
-                {link.label}
-                <ArrowUpRightIcon aria-hidden className='size-3.5' strokeWidth={2} />
-              </a>
-            </li>
-          ))}
-        </ul>
+        {project.links.length > 0 && (
+          <ul className='pc-links'>
+            {project.links.map(link => (
+              <li key={link.label}>
+                <a
+                  href={link.href}
+                  target='_blank'
+                  rel='noreferrer'
+                  className='ea-link inline-flex min-h-10 items-center gap-1'
+                >
+                  {link.label}
+                  <ArrowUpRightIcon aria-hidden className='size-3.5' strokeWidth={2} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </m.article>
   )

@@ -3,7 +3,8 @@ import type { MouseEvent } from 'react'
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { Elias } from '@/components/ui/elias-author-hero'
 import { SectionsRoot, SiteFooter } from '@/components/portfolio-sections'
-import { CV, FEATURED, LETTER, PORTRAITS, PROFILE } from '@/data/portfolio'
+import { CV, LETTER, PORTRAITS, PROFILE } from '@/data/portfolio'
+import { FEATURED } from '@/data/projects'
 
 /**
  * The frame every page shares: the Elias theme and navbar on top, the page in the middle, the footer below.
